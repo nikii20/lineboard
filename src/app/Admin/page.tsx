@@ -3,7 +3,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import * as XLSX from 'xlsx';
 import { 
   Trash2, Edit2, Save, FileSpreadsheet, 
-  Plus, RefreshCcw, Camera 
+  Plus, RefreshCcw, Camera, X 
 } from 'lucide-react';
 import { Poppins } from 'next/font/google';
 import { initialSurveyors } from '../lib/data'; 
@@ -14,7 +14,7 @@ const poppins = Poppins({
 });
 
 export default function AdminDashboard() {
-  const [surveyors, setSurveyors] = useState<any[]>(initialSurveyors);
+  const [surveyors, setSurveyors] = useState<any[]>([]);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [editForm, setEditForm] = useState({ nama: '', tunggakanSekarang: 0, foto: '' });
   
@@ -30,44 +30,42 @@ export default function AdminDashboard() {
     const savedData = localStorage.getItem('leaderboard_data');
     if (savedData) {
       setSurveyors(JSON.parse(savedData));
+    } else {
+      setSurveyors(initialSurveyors);
     }
   }, []);
 
   const updateData = (newData: any[]) => {
     setSurveyors(newData);
     localStorage.setItem('leaderboard_data', JSON.stringify(newData));
+    window.dispatchEvent(new Event('storage'));
   };
 
-  // --- FUNGSI IMPORT EXCEL ---
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-
     const reader = new FileReader();
     reader.onload = (evt) => {
       try {
-        const bstr = evt.target?.result;
-        const wb = XLSX.read(bstr, { type: 'binary' });
+        const data = evt.target?.result;
+        const wb = XLSX.read(data, { type: 'array' });
         const ws = wb.Sheets[wb.SheetNames[0]];
-        const data = XLSX.utils.sheet_to_json(ws) as any[];
-
-        const formattedData = data.map((item: any, index: number) => ({
+        const excelData = XLSX.utils.sheet_to_json(ws) as any[];
+        const formattedData = excelData.map((item: any, index: number) => ({
           id: Date.now() + index,
-          nama: (item.Nama || item.nama || "Tanpa Nama").trim(),
+          nama: (item.Nama || item.nama || "Tanpa Nama").toString().trim(),
           tunggakanSekarang: parseInt(item.Tunggakan || item.tunggakan || 0),
           foto: "/placeholder-user.png" 
         }));
-
         if (formattedData.length > 0) {
           updateData(formattedData);
-          alert(`Berhasil mengimpor ${formattedData.length} data!`);
+          alert(`Berhasil impor ${formattedData.length} data!`);
         }
       } catch (err) {
-        alert("Gagal membaca file Excel. Pastikan format kolom benar (Nama & Tunggakan).");
+        alert("Gagal membaca Excel.");
       }
     };
-    reader.readAsBinaryString(file);
-    // Reset value input agar bisa upload file yang sama berkali-kali jika perlu
+    reader.readAsArrayBuffer(file);
     e.target.value = '';
   };
 
@@ -77,11 +75,8 @@ export default function AdminDashboard() {
       const reader = new FileReader();
       reader.onloadend = () => {
         const base64String = reader.result as string;
-        if (type === 'add') {
-          setNewPerson({ ...newPerson, foto: base64String });
-        } else {
-          setEditForm({ ...editForm, foto: base64String });
-        }
+        if (type === 'add') setNewPerson({ ...newPerson, foto: base64String });
+        else setEditForm({ ...editForm, foto: base64String });
       };
       reader.readAsDataURL(file);
     }
@@ -89,27 +84,10 @@ export default function AdminDashboard() {
 
   const handleAddPerson = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newPerson.nama) return;
-    const personToAdd = {
-      id: Date.now(),
-      nama: newPerson.nama.trim(),
-      tunggakanSekarang: newPerson.tunggakan,
-      foto: newPerson.foto
-    };
+    const personToAdd = { id: Date.now(), nama: newPerson.nama.trim(), tunggakanSekarang: newPerson.tunggakan, foto: newPerson.foto };
     updateData([personToAdd, ...surveyors]);
     setNewPerson({ nama: '', tunggakan: 0, foto: '/placeholder-user.png' });
     setShowAddForm(false);
-  };
-
-  const handleDelete = (id: number) => {
-    if (confirm("Hapus petugas ini?")) {
-      updateData(surveyors.filter(s => s.id !== id));
-    }
-  };
-
-  const startEdit = (s: any) => {
-    setEditingId(s.id);
-    setEditForm({ nama: s.nama, tunggakanSekarang: s.tunggakanSekarang, foto: s.foto });
   };
 
   const saveEdit = (id: number) => {
@@ -118,130 +96,125 @@ export default function AdminDashboard() {
     setEditingId(null);
   };
 
+  const sortedSurveyors = [...surveyors].sort((a, b) => a.tunggakanSekarang - b.tunggakanSekarang);
+
   if (!mounted) return null;
 
   return (
-    <div className={`${poppins.className} min-h-screen w-full relative text-white flex flex-col p-6 md:p-12`}
+    <div className={`${poppins.className} min-h-screen w-full text-white p-4 md:p-8 lg:p-12 relative overflow-x-hidden`}
       style={{ background: `radial-gradient(circle at center, #006b32 0%, #004d26 60%, #002b16 100%)` }}>
       
-      <div className="max-w-6xl mx-auto w-full z-10">
-        
-        {/* HEADER */}
-        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6 mb-10">
+      {/* Ornamen Latar Belakang (Sama dengan Halaman Awal) */}
+      <div className="absolute inset-0 overflow-hidden pointer-events-none">
+        <div className="absolute -top-[10%] -left-[10%] w-[40%] h-[40%] bg-yellow-500/5 rounded-full blur-[120px]" />
+        <div className="absolute -bottom-[10%] -right-[10%] w-[40%] h-[40%] bg-blue-500/5 rounded-full blur-[120px]" />
+      </div>
+
+      <div className="max-w-6xl mx-auto w-full relative z-10">
+        {/* Header Section */}
+        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-6 mb-8">
           <div>
-            <div className="flex items-center gap-3 mb-2">
-               <div className="bg-yellow-500 p-2 rounded-lg text-black"><Edit2 size={24} /></div>
-               <h1 className="text-4xl font-black  tracking-tight">Admin Control</h1>
+            <div className="flex items-center gap-4 mb-2">
+               <div className="bg-yellow-500 p-2 md:p-3 rounded-2xl text-black shadow-lg"><Edit2 size={20} className="md:w-6 md:h-6" /></div>
+               <h1 className="text-2xl md:text-4xl font-black">Admin Panel</h1>
             </div>
-            <p className="text-white/60 font-medium">Manajemen Data & Import Excel</p>
+            <p className="text-white/40 font-bold text-[10px] md:text-xs">Sinkronisasi Real-time ke TV</p>
           </div>
           
-          <div className="flex flex-wrap gap-3">
-            {/* Tombol Tambah Petugas */}
-            <button onClick={() => setShowAddForm(!showAddForm)} className="flex items-center gap-2 bg-blue-600 hover:bg-blue-500 text-white px-6 py-4 rounded-2xl font-black transition-all shadow-xl">
-              <Plus size={20} /> TAMBAH PETUGAS
+          <div className="flex flex-wrap gap-2 w-full sm:w-auto">
+            <button onClick={() => setShowAddForm(!showAddForm)} className="flex-1 sm:flex-none flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-500 px-4 py-3 md:px-6 md:py-4 rounded-xl md:rounded-2xl font-black text-xs md:text-sm transition-all shadow-xl">
+              {showAddForm ? <X size={16}/> : <Plus size={16} />} {showAddForm ? "Batal" : "Tambah"}
             </button>
-
-            {/* Tombol Import Excel (INPUT HIDDEN + BUTTON) */}
-            <input 
-              type="file" 
-              ref={fileInputRef} 
-              onChange={handleFileUpload} 
-              accept=".xlsx, .xls" 
-              className="hidden" 
-            />
-            <button 
-              onClick={() => fileInputRef.current?.click()} 
-              className="flex items-center gap-2 bg-yellow-500 hover:bg-yellow-400 text-black px-6 py-4 rounded-2xl font-black transition-all shadow-xl"
-            >
-              <FileSpreadsheet size={20} /> IMPORT EXCEL
+            <button onClick={() => fileInputRef.current?.click()} className="flex-1 sm:flex-none flex items-center justify-center gap-2 bg-yellow-500 hover:bg-yellow-400 text-black px-4 py-3 md:px-6 md:py-4 rounded-xl md:rounded-2xl font-black text-xs md:text-sm transition-all shadow-xl">
+              <FileSpreadsheet size={16} /> Excel
             </button>
-
-            {/* Tombol Reset */}
-            <button onClick={() => { if(confirm("Reset ke data awal?")) updateData(initialSurveyors) }} className="p-4 bg-red-500/20 hover:bg-red-500 text-white rounded-2xl transition-all border border-red-500/50">
-              <RefreshCcw size={20} />
+            <button onClick={() => { if(confirm("Reset data?")) updateData(initialSurveyors) }} className="p-3 md:p-4 bg-red-500/20 hover:bg-red-500 text-white rounded-xl md:rounded-2xl transition-all border border-red-500/50">
+              <RefreshCcw size={16} />
             </button>
+            <input type="file" ref={fileInputRef} onChange={handleFileUpload} accept=".xlsx, .xls" className="hidden" />
           </div>
         </div>
 
-        {/* FORM TAMBAH ORANG */}
+        {/* Form Tambah Petugas */}
         {showAddForm && (
-          <div className="mb-8 p-8 bg-white/10 backdrop-blur-md rounded-[30px] border border-white/20 animate-in fade-in slide-in-from-top-4 duration-300">
-            <form onSubmit={handleAddPerson} className="flex flex-col md:flex-row gap-6 items-center">
-              <div className="relative group shrink-0" onClick={() => addPhotoRef.current?.click()}>
-                <div className="w-24 h-24 rounded-full border-4 border-white/20 overflow-hidden bg-black/40">
-                  <img src={newPerson.foto} className="w-full h-full object-cover" alt="Preview" />
+          <div className="mb-8 p-6 md:p-8 bg-white/10 backdrop-blur-md rounded-[25px] md:rounded-[35px] border border-white/20 shadow-2xl">
+            <form onSubmit={handleAddPerson} className="flex flex-col md:flex-row gap-6 md:gap-8 items-center">
+              <div className="relative group shrink-0 cursor-pointer" onClick={() => addPhotoRef.current?.click()}>
+                <div className="w-20 h-20 md:w-28 md:h-28 rounded-full border-4 border-blue-500 overflow-hidden bg-black/40">
+                  <img src={newPerson.foto} className="w-full h-full object-cover" alt="" />
                 </div>
-                <div className="absolute inset-0 bg-black/40 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer">
-                  <Camera size={24} />
+                <div className="absolute inset-0 bg-black/60 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all">
+                  <Camera size={20} />
                 </div>
                 <input type="file" ref={addPhotoRef} className="hidden" accept="image/*" onChange={(e) => handleImageUpload(e, 'add')} />
               </div>
               
-              <div className="flex-1 w-full flex flex-col md:flex-row gap-4">
-                <input required className="flex-1 bg-black/40 border border-white/10 rounded-xl px-4 py-3 text-white outline-none focus:border-blue-500" placeholder="Nama Petugas..." value={newPerson.nama} onChange={(e) => setNewPerson({...newPerson, nama: e.target.value})} />
-                <input type="number" className="w-full md:w-32 bg-black/40 border border-white/10 rounded-xl px-4 py-3 text-white outline-none focus:border-blue-500" placeholder="Tunggakan" value={newPerson.tunggakan} onChange={(e) => setNewPerson({...newPerson, tunggakan: parseInt(e.target.value) || 0})} />
-                <button type="submit" className="bg-blue-600 hover:bg-blue-500 text-white px-8 py-3 rounded-xl font-bold transition-all shadow-lg">SIMPAN</button>
+              <div className="flex-1 w-full flex flex-col gap-4">
+                <input required className="w-full bg-black/40 border border-white/10 rounded-xl px-5 py-3 md:py-4 outline-none focus:border-blue-500 text-sm md:text-base text-white placeholder:text-white/20" placeholder="Nama Petugas" value={newPerson.nama} onChange={(e) => setNewPerson({...newPerson, nama: e.target.value})} />
+                <div className="flex flex-col sm:flex-row gap-2">
+                  <input type="number" className="flex-1 bg-black/40 border border-white/10 rounded-xl px-5 py-3 md:py-4 outline-none focus:border-blue-500 text-sm md:text-base text-white placeholder:text-white/20" placeholder="Tunggakan" value={newPerson.tunggakan} onChange={(e) => setNewPerson({...newPerson, tunggakan: parseInt(e.target.value) || 0})} />
+                  <button type="submit" className="bg-blue-600 hover:bg-blue-500 py-3 md:py-4 px-8 rounded-xl font-black shadow-lg text-xs md:text-sm">SIMPAN</button>
+                </div>
               </div>
             </form>
           </div>
         )}
 
-        {/* TABEL DATA */}
-        <div className="bg-black/30 backdrop-blur-xl rounded-[40px] border border-white/10 shadow-2xl overflow-hidden">
-          <table className="w-full text-left">
-            <thead>
-              <tr className="text-white/40 text-xs  bg-white/5">
-                <th className="px-8 py-5">Foto & Nama</th>
-                <th className="px-8 py-5 text-center">Tunggakan</th>
-                <th className="px-8 py-5 text-center">Aksi</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-white/5">
-              {surveyors.map((s) => (
-                <tr key={s.id} className="hover:bg-white/[0.03] transition-colors">
-                  <td className="px-8 py-6">
-                    <div className="flex items-center gap-4">
-                      <div className="relative group shrink-0">
-                        <div className="w-14 h-14 rounded-full border-2 border-white/20 overflow-hidden bg-black/20">
-                          <img src={editingId === s.id ? editForm.foto : s.foto} className="w-full h-full object-cover" alt={s.nama} />
+        {/* Container Tabel */}
+        <div className="bg-black/30 backdrop-blur-xl rounded-[25px] md:rounded-[40px] border border-white/10 shadow-2xl overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left md:min-w-[600px]">
+              <thead>
+                <tr className="text-white/40 text-[10px] md:text-[11px] bg-white/5">
+                  <th className="px-6 md:px-10 py-4 md:py-6">Petugas</th>
+                  <th className="px-6 md:px-10 py-4 md:py-6 text-center">Tunggakan (Asc)</th>
+                  <th className="px-6 md:px-10 py-4 md:py-6 text-right">Aksi</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-white/5">
+                {sortedSurveyors.map((s) => (
+                  <tr key={s.id} className="hover:bg-white/[0.03] transition-colors">
+                    <td className="px-6 md:px-10 py-4 md:py-5">
+                      <div className="flex items-center gap-3 md:gap-5">
+                        <div className="relative group w-10 h-10 md:w-12 md:h-12 shrink-0">
+                          <img src={editingId === s.id ? editForm.foto : s.foto} className="w-full h-full object-cover rounded-full" alt="" />
+                          {editingId === s.id && (
+                            <label className="absolute inset-0 bg-black/60 rounded-full flex items-center justify-center cursor-pointer">
+                              <Camera size={12} /><input type="file" className="hidden" accept="image/*" onChange={(e) => handleImageUpload(e, 'edit')} />
+                            </label>
+                          )}
                         </div>
-                        {editingId === s.id && (
-                          <label className="absolute inset-0 bg-black/60 rounded-full flex items-center justify-center cursor-pointer opacity-0 group-hover:opacity-100 transition-opacity">
-                            <Camera size={16} />
-                            <input type="file" className="hidden" accept="image/*" onChange={(e) => handleImageUpload(e, 'edit')} />
-                          </label>
+                        {editingId === s.id ? (
+                          <input className="bg-black/60 border border-blue-500 rounded-lg px-3 py-1 w-full text-white text-sm" value={editForm.nama} onChange={(e) => setEditForm({...editForm, nama: e.target.value})} />
+                        ) : (
+                          <span className="font-bold text-sm md:text-base">{s.nama}</span>
                         )}
                       </div>
-                      
+                    </td>
+                    <td className="px-6 md:px-10 py-4 md:py-5 text-center">
                       {editingId === s.id ? (
-                        <input className="bg-black/40 border border-yellow-500/50 rounded-xl px-4 py-2 w-full text-white" value={editForm.nama} onChange={(e) => setEditForm({...editForm, nama: e.target.value})} />
+                        <input type="number" className="bg-black/60 border border-blue-500 rounded-lg px-2 py-1 w-16 md:w-24 text-center text-sm" value={editForm.tunggakanSekarang} onChange={(e) => setEditForm({...editForm, tunggakanSekarang: parseInt(e.target.value) || 0})} />
                       ) : (
-                        <span className="text-lg font-bold">{s.nama.trim()}</span>
+                        <span className="text-xl md:text-2xl font-black text-blue-400">{s.tunggakanSekarang}</span>
                       )}
-                    </div>
-                  </td>
-                  <td className="px-8 py-6 text-center">
-                    {editingId === s.id ? (
-                      <input type="number" className="bg-black/40 border border-yellow-500/50 rounded-xl px-4 py-2 w-28 text-white text-center" value={editForm.tunggakanSekarang} onChange={(e) => setEditForm({...editForm, tunggakanSekarang: parseInt(e.target.value) || 0})} />
-                    ) : (
-                      <span className="text-2xl font-black text-blue-400">{s.tunggakanSekarang} <small className="text-[10px] text-white/40 ">Berkas</small></span>
-                    )}
-                  </td>
-                  <td className="px-8 py-6 text-center">
-                    {editingId === s.id ? (
-                      <button onClick={() => saveEdit(s.id)} className="p-3 bg-green-500 hover:bg-green-400 text-white rounded-xl transition-all shadow-lg"><Save size={20} /></button>
-                    ) : (
-                      <div className="flex justify-center gap-2">
-                        <button onClick={() => startEdit(s)} className="p-3 bg-white/5 text-yellow-500 rounded-xl border border-white/10 hover:bg-yellow-500 hover:text-black transition-all"><Edit2 size={20} /></button>
-                        <button onClick={() => handleDelete(s.id)} className="p-3 bg-white/5 text-red-500 rounded-xl border border-white/10 hover:bg-red-500 hover:text-white transition-all"><Trash2 size={20} /></button>
+                    </td>
+                    <td className="px-6 md:px-10 py-4 md:py-5">
+                      <div className="flex justify-end gap-1 md:gap-2">
+                        {editingId === s.id ? (
+                          <button onClick={() => saveEdit(s.id)} className="p-2 md:p-3 bg-green-500 text-white rounded-lg md:rounded-xl"><Save size={16} /></button>
+                        ) : (
+                          <>
+                            <button onClick={() => { setEditingId(s.id); setEditForm({ nama: s.nama, tunggakanSekarang: s.tunggakanSekarang, foto: s.foto }); }} className="p-2 md:p-3 bg-white/5 text-yellow-500 rounded-lg md:rounded-xl hover:bg-yellow-500 hover:text-black transition-all"><Edit2 size={16} /></button>
+                            <button onClick={() => { if(confirm(`Hapus?`)) updateData(surveyors.filter(p => p.id !== s.id)) }} className="p-2 md:p-3 bg-white/5 text-red-500 rounded-lg md:rounded-xl hover:bg-red-500 hover:text-white transition-all"><Trash2 size={16} /></button>
+                          </>
+                        )}
                       </div>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       </div>
     </div>
