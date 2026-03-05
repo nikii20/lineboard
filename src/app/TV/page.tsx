@@ -50,7 +50,7 @@ function PodiumHorizontalCard({ user, rank, highlight }: PodiumHorizontalCardPro
       }`}
     >
       <div
-        className={`absolute top-0 right-0 px-5 py-1.5 rounded-bl-2xl font-black text-xl ${
+        className={`absolute top-0 right-0 px-4 py-1 rounded-bl-2xl font-black text-xl ${
           highlight ? 'bg-yellow-500 text-black' : 'bg-white/10 text-white/50'
         }`}
       >
@@ -78,7 +78,7 @@ function PodiumHorizontalCard({ user, rank, highlight }: PodiumHorizontalCardPro
 
       <div className="flex flex-col pt-3">
         <h3
-          className={`text-xl font-bold mb-3 ${
+          className={`text-xl font-bold mb-3 whitespace-nowrap ${
             highlight ? 'text-yellow-400' : 'text-white'
           }`}
         >
@@ -148,6 +148,7 @@ useEffect(() => {
   );
   const top3 = sortedData.slice(0, 3);
   const others = sortedData.slice(3);
+  const loopList = [...others, ...others];
 
   const formatDate = (date: Date) =>
     date.toLocaleDateString('id-ID', {
@@ -165,15 +166,19 @@ useEffect(() => {
     }) + " WITA";
 
   return (
-    <div
-      className={`${poppins.className} h-screen w-full overflow-hidden flex flex-col text-white`}
+   <div
+  className={`${poppins.className} 
+              min-h-screen lg:h-screen 
+              w-full 
+              overflow-y-auto lg:overflow-hidden 
+              flex flex-col text-white`}
       style={{
         background:
           'radial-gradient(circle at center, #008f44 0%, #004d26 60%, #002b16 100%)',
       }}
     >
       {/* HEADER */}
-      <header className="w-full px-10 py-6 flex justify-between items-center bg-black/30 backdrop-blur-xl border-b border-white/10 shrink-0">
+      <header className="w-full px-4 lg:px-10 py-4 lg:py-6 flex flex-col lg:flex-row gap-4 lg:gap-0 justify-between items-start lg:items-center bg-black/30 backdrop-blur-xl border-b border-white/10 shrink-0">
         <div className="flex items-center gap-6">
           <img src="/logo-kantah.png" className="w-16 h-16 object-contain" />
           <div>
@@ -190,9 +195,8 @@ useEffect(() => {
             </div>
           </div>
         </div>
-
-        <div className="flex items-center gap-10 text-right">
-          <div className="border-r border-white/20 pr-10">
+<div className="flex justify-between items-center w-full max-w-md mx-auto lg:max-w-none lg:mx-0 lg:w-auto gap-6">
+          <div className="lg:border-r border-white/20 lg:pr-10 text-center">
             <span className="text-xs opacity-70">
               Total Surveyor Aktif
             </span>
@@ -204,7 +208,7 @@ useEffect(() => {
             </div>
           </div>
 
-          <div>
+          <div className="text-center lg:text-right">
             {mounted && time ? (
               <>
                 <h2 className="text-2xl font-black text-yellow-400">
@@ -222,23 +226,27 @@ useEffect(() => {
       </header>
 
       {/* MAIN */}
-      <main className="flex-1 flex flex-col lg:flex-row p-8 gap-8 min-h-0 overflow-hidden">
-
+     <main className="flex-1 flex flex-col lg:flex-row p-4 lg:p-8 gap-5 min-h-0 overflow-hidden items-stretch">
         {/* LEFT */}
-        <div className="w-full lg:w-[40%] flex flex-col justify-center items-center">
-          <div className="w-full max-w-[650px] flex flex-col gap-8">
+        <div className="w-full lg:w-[45%] h-full flex flex-col">
+          <div className="flex flex-col gap-6 h-full justify-between overflow-x-auto">
 
-            <div className="flex flex-col gap-5">
-              <PodiumHorizontalCard user={top3[0]} rank={1} highlight />
-              <div className="grid grid-cols-2 gap-5">
-                <PodiumHorizontalCard user={top3[1]} rank={2} />
-                <PodiumHorizontalCard user={top3[2]} rank={3} />
-              </div>
-            </div>
+            <div className="flex flex-col gap-3">
+  {/* wrap first place so it’s same width as each grid item and centered */}
+  <div className="mx-auto">
+    <PodiumHorizontalCard user={top3[0]} rank={1} highlight />
+  </div>
+  
+  <div className="grid grid-cols-2 gap-3">
+    <PodiumHorizontalCard user={top3[1]} rank={2} />
+    <PodiumHorizontalCard user={top3[2]} rank={3} />
+  </div>
+</div>
 
-            <div className="bg-black/40 backdrop-blur-md rounded-[35px] p-7 border border-white/10 shadow-xl">
-              <div className="flex justify-between">
-                <div className="flex flex-col">
+            <div className="bg-black/40 backdrop-blur-md rounded-[35px] p-6 border border-white/10 shadow-xl flex-1 flex items-center">
+              <div className="flex justify-between  items-center w-full">
+                {/* left: label + big number */}
+                <div className="flex flex-col ">
                   <span className="font-bold text-lg mb-3">
                     Target Bulan Ini
                   </span>
@@ -247,9 +255,10 @@ useEffect(() => {
                   </span>
                 </div>
 
-                <div className="flex flex-col justify-between items-center">
-                  <ArrowUp size={20} className="text-blue-400 animate-bounce mt-2" />
-                  <span className="text-green-400 text-sm font-bold bg-green-400/10 px-4 py-1 rounded-full border border-green-400/20">
+                {/* right: arrow + delta */}
+                <div className="flex flex-col items-center">
+                  <ArrowUp size={20} className="text-blue-400 mb-3 animate-bounce" />
+                  <span className="text-green-400 text-sm font-bold bg-green-400/10 px-4 py-1 rounded-full border border-green-400/20 mt-2">
                     12.5%
                   </span>
                 </div>
@@ -260,7 +269,7 @@ useEffect(() => {
         </div>
 
         {/* RIGHT */}
-        <div className="w-full lg:w-[60%] flex flex-col bg-black/30 backdrop-blur-2xl rounded-[45px] border border-white/10 shadow-2xl overflow-hidden min-h-0">
+       <div className="w-full lg:w-[60%]  flex flex-col bg-black/30 backdrop-blur-2xl rounded-3xl lg:rounded-[45px] border border-white/10 shadow-2xl overflow-hidden min-h-0">
 
           <div className="bg-black/20 px-10 py-6 border-b border-white/10 flex justify-between items-center shrink-0">
             <h2 className="text-xl font-bold text-white/90">
@@ -274,92 +283,129 @@ useEffect(() => {
             </div>
           </div>
 
-          <div className="flex-1 overflow-hidden relative p-6">
-
+          <div className="flex-1 overflow-hidden relative p-6 pb-24 h-full lg:h-auto">    
+            {/* MOBILE: Animated loop - show multiple items */}
             <motion.div
+              className="lg:hidden flex flex-col gap-4 h-80"
+              animate={{ y: ['0%', '-50%'] }}
+              transition={{
+                duration: others.length * 2,
+                repeat: Infinity,
+                ease: 'linear',
+              }}
+            >
+  {loopList.map((surveyor, i) => {
+
+    const index = i % others.length
+
+    return (
+      <React.Fragment key={i}>
+        
+        {/* ITEM */}
+        <div className="flex items-center justify-between bg-white/[0.04] p-1.5 lg:p-4 rounded-lg lg:rounded-[30px] gap-2 lg:gap-0 border border-white/5">
+          
+          <div className="flex items-center gap-2 lg:gap-6">
+            
+            <span className="text-sm lg:text-3xl font-black text-white/10 w-6 lg:w-8 text-center">
+              {index + 4}
+            </span>
+
+            <div className="w-8 h-8 lg:w-14 lg:h-14 rounded-full border-2 border-white/10 overflow-hidden">
+              <img src={surveyor.foto} className="w-full h-full object-cover" />
+            </div>
+
+            <div>
+              <p className="text-xs lg:text-xl font-semibold text-white mb-0.5 lg:mb-2">
+                {surveyor.nama.trim()}
+              </p>
+              <StarRating count={calculateStars(surveyor.tunggakanSekarang)} />
+            </div>
+
+          </div>
+
+          <div className="bg-black/40 px-2 lg:px-8 py-1.5 lg:py-2.5 rounded-lg lg:rounded-2xl border border-white/5 min-w-fit lg:min-w-[140px] text-center">
+            <span className="text-sm lg:text-3xl font-black text-blue-400">
+              {surveyor.tunggakanSekarang}
+            </span>
+            <span className="ml-1 lg:ml-2 text-[8px] lg:text-[10px] font-bold text-white">
+              Tunggakan
+            </span>
+          </div>
+
+        </div>
+
+      </React.Fragment>
+    )
+
+  })}
+</motion.div>
+
+            {/* DESKTOP (TV): Show animated loop */}
+            <motion.div
+              className="hidden lg:flex flex-col gap-4"
               animate={{ y: ['0%', '-50%'] }}
               transition={{
                 duration: others.length * 5,
                 repeat: Infinity,
                 ease: 'linear',
               }}
-              className="flex flex-col gap-4"
             >
+  {loopList.map((surveyor, i) => {
 
-              {/* LIST PERTAMA */}
-              {others.map((surveyor, i) => (
-                <div
-                  key={`first-${i}`}
-                  className="flex items-center justify-between bg-white/[0.04] p-4 rounded-[30px] border border-white/5"
-                >
-                  <div className="flex items-center gap-6">
-                    <span className="text-3xl font-black text-white/10 w-8 text-center">
-                      {i + 4}
-                    </span>
-                    <div className="w-14 h-14 rounded-full border-2 border-white/10 overflow-hidden">
-                      <img src={surveyor.foto} className="w-full h-full object-cover" />
-                    </div>
-                    <div>
-                      <p className="text-xl font-semibold text-white mb-2">
-                        {surveyor.nama.trim()}
-                      </p>
-                      <StarRating count={calculateStars(surveyor.tunggakanSekarang)} />
-                    </div>
-                  </div>
+    const index = i % others.length
 
-                  <div className="bg-black/40 px-8 py-2.5 rounded-2xl border border-white/5 min-w-[140px] text-center">
-                    <span className="text-3xl font-black text-blue-400">
-                      {surveyor.tunggakanSekarang}
-                    </span>
-                    <span className="ml-2 text-[10px] font-bold text-white">
-                      Tunggakan
-                    </span>
-                  </div>
-                </div>
-              ))}
+    return (
+      <React.Fragment key={i}>
+        
+        {/* ITEM */}
+        <div className="flex items-center justify-between bg-white/[0.04] p-1.5 lg:p-4 rounded-lg lg:rounded-[30px] gap-2 lg:gap-0 border border-white/5">
+          
+          <div className="flex items-center gap-2 lg:gap-6">
+            
+            <span className="text-sm lg:text-3xl font-black text-white/10 w-6 lg:w-8 text-center">
+              {index + 4}
+            </span>
 
-              {/* DIVIDER 1x */}
-              <div className="relative flex items-center my-6">
-                <div className="flex-1 h-px bg-white/20" />
-                <div className="w-3 h-3 rounded-full border border-white/30 mx-4 flex items-center justify-center">
-                  <div className="w-1.5 h-1.5 rounded-full bg-white/40" />
-                </div>
-                <div className="flex-1 h-px bg-white/20" />
-              </div>
+            <div className="w-8 h-8 lg:w-14 lg:h-14 rounded-full border-2 border-white/10 overflow-hidden">
+              <img src={surveyor.foto} className="w-full h-full object-cover" />
+            </div>
 
-              {/* LIST KEDUA */}
-              {others.map((surveyor, i) => (
-                <div
-                  key={`second-${i}`}
-                  className="flex items-center justify-between bg-white/[0.04] p-4 rounded-[30px] border border-white/5"
-                >
-                  <div className="flex items-center gap-6">
-                    <span className="text-3xl font-black text-white/10 w-8 text-center">
-                      {i + 4}
-                    </span>
-                    <div className="w-14 h-14 rounded-full border-2 border-white/10 overflow-hidden">
-                      <img src={surveyor.foto} className="w-full h-full object-cover" />
-                    </div>
-                    <div>
-                      <p className="text-xl font-semibold text-white mb-2">
-                        {surveyor.nama.trim()}
-                      </p>
-                      <StarRating count={calculateStars(surveyor.tunggakanSekarang)} />
-                    </div>
-                  </div>
+            <div>
+              <p className="text-xs lg:text-xl font-semibold text-white mb-0.5 lg:mb-2">
+                {surveyor.nama.trim()}
+              </p>
+              <StarRating count={calculateStars(surveyor.tunggakanSekarang)} />
+            </div>
 
-                  <div className="bg-black/40 px-8 py-2.5 rounded-2xl border border-white/5 min-w-[140px] text-center">
-                    <span className="text-3xl font-black text-blue-400">
-                      {surveyor.tunggakanSekarang}
-                    </span>
-                    <span className="ml-2 text-[10px] font-bold text-white">
-                      Tunggakan
-                    </span>
-                  </div>
-                </div>
-              ))}
+          </div>
 
-            </motion.div>
+          <div className="bg-black/40 px-2 lg:px-8 py-1.5 lg:py-2.5 rounded-lg lg:rounded-2xl border border-white/5 min-w-fit lg:min-w-[140px] text-center">
+            <span className="text-sm lg:text-3xl font-black text-blue-400">
+              {surveyor.tunggakanSekarang}
+            </span>
+            <span className="ml-1 lg:ml-2 text-[8px] lg:text-[10px] font-bold text-white">
+              Tunggakan
+            </span>
+          </div>
+
+        </div>
+
+        {/* DIVIDER SAAT LOOP SELESAI */}
+        {index === others.length - 1 && (
+          <div className="relative flex items-center my-6">
+            <div className="flex-1 h-px bg-white/20" />
+            <div className="w-3 h-3 rounded-full border border-white/30 mx-4 flex items-center justify-center">
+              <div className="w-1.5 h-1.5 rounded-full bg-white/40" />
+            </div>
+            <div className="flex-1 h-px bg-white/20" />
+          </div>
+        )}
+
+      </React.Fragment>
+    )
+
+  })}
+</motion.div>
 
           </div>
         </div>
@@ -385,7 +431,7 @@ useEffect(() => {
         transition={{ duration: 60, repeat: Infinity, ease: "linear" }}
         className="whitespace-nowrap flex gap-20 items-center"
       >
-        <span className="text-lg font-bold opacity-80">
+        <span className="text-lg font-bold opacity-80 text-center">
           Selesaikan tunggakan tepat waktu untuk pelayanan terbaik kepada masyarakat!
         </span>
 
